@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GlassScreenMac.Services;
@@ -121,14 +122,17 @@ public partial class MainWindow : Window
             }
         };
 
-        WelcomeSearchBar.KeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Enter)
+        WelcomeSearchBar.AddHandler(
+            InputElement.KeyDownEvent,
+            (_, e) =>
             {
-                Navigate(WelcomeSearchBar.Text);
-                args.Handled = true;
-            }
-        };
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    Navigate(WelcomeSearchBar.Text);
+                }
+            },
+            RoutingStrategies.Tunnel);
 
         OpacitySlider.PropertyChanged += (_, args) =>
         {
@@ -500,19 +504,26 @@ public partial class MainWindow : Window
 
     private async Task SearchYouTubeAsync()
     {
-        var query = AddressBar.Text?.Trim();
+        var tab = _activeTab;
+        if (tab == null)
+            return;
+
+        string? query = AddressBar.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(query) && NewTabPage.IsVisible)
+        {
+            query = WelcomeSearchBar.Text?.Trim();
+        }
 
         if (string.IsNullOrWhiteSpace(query))
         {
-            Console.WriteLine("Enter a YouTube search term.");
+            YouTubeResultsPanel.IsVisible = false;
+            Navigate("https://www.youtube.com/");
             return;
         }
 
         if (_youTubeSearchService == null)
         {
-            Console.WriteLine(
-                "YouTube API key missing. Launch GlassScreen " +
-                "with YOUTUBE_API_KEY configured.");
+            NavigateToYouTubeResults(query);
             return;
         }
 
@@ -533,11 +544,22 @@ public partial class MainWindow : Window
         {
             Console.WriteLine(
                 $"YouTube search failed: {ex.Message}");
+
+            if (_activeTab == tab)
+            {
+                NavigateToYouTubeResults(query);
+            }
         }
         finally
         {
             YouTubeButton.IsEnabled = true;
         }
+    }
+
+    private void NavigateToYouTubeResults(string query)
+    {
+        YouTubeResultsPanel.IsVisible = false;
+        Navigate($"https://www.youtube.com/results?search_query={Uri.EscapeDataString(query)}");
     }
 
     private void DisplayYouTubeResults(
