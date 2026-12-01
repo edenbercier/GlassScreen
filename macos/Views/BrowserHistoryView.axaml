@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="GlassScreenMac.Views.BrowserHistoryView"
+             x:CompileBindings="False"
+             SizeChanged="OnHistorySizeChanged">
+    <UserControl.Styles>
+        <Style Selector="Button.history-nav">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#304B51"/>
+        </Style>
+        <Style Selector="Button.history-nav.current">
+            <Setter Property="Background" Value="#DDECEE"/>
+            <Setter Property="Foreground" Value="#184950"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Border.history-row:pointerover">
+            <Setter Property="Background" Value="#F1F7F7"/>
+        </Style>
+        <Style Selector="Button.history-title">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.history-title:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Background="#F2F4F5">
+        <Border x:Name="Sidebar" DockPanel.Dock="Left" Width="216"
+                Background="#EAF0F1" Padding="16,24"
+                BorderBrush="#DCE6E8" BorderThickness="0,0,1,0">
+            <StackPanel x:Name="SidebarLayout" Spacing="18">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Image Width="30" Height="28"
+                           Source="avares://GlassScreenMac/Assets/glassscreen-logo.png"/>
+                    <TextBlock Text="GlassScreen" Foreground="#193238" FontSize="16"
+                               FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel x:Name="SidebarActions" Spacing="4">
+                    <Button Classes="history-nav current" Content="Browsing History"
+                            Click="OnBrowsingHistoryClicked"/>
+                    <Button Classes="history-nav" Content="Clear Browsing History"
+                            Click="OnClearClicked"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid x:Name="HistoryContent" RowDefinitions="Auto,*" RowSpacing="18" Margin="32,26">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+                <TextBlock Text="History" Foreground="#193238" FontSize="27"
+                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBox x:Name="SearchBox" Grid.Column="1" MaxWidth="430"
+                         MinHeight="38" Padding="16,7" CornerRadius="19"
+                         Background="#FFFFFF" BorderBrush="#DCE6E8"
+                         PlaceholderText="Search history by title or URL"
+                         TextChanged="OnSearchChanged"/>
+            </Grid>
+
+            <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <Grid x:Name="SelectionBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
+                      IsVisible="False" Background="#E4F0F1" Margin="0,0,0,2">
+                    <TextBlock x:Name="SelectionText" Margin="12,0" Foreground="#184950"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="Deselect all" Classes="history-nav"
+                            Click="OnDeselectClicked"/>
+                    <Button x:Name="DeleteSelectedButton" Grid.Column="2" Margin="0,4,4,4"
+                            Content="Delete selected" Click="OnDeleteSelectedClicked"/>
+                </Grid>
+
+                <ScrollViewer x:Name="VisitsScroll" Grid.Row="1"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="16" Margin="2,2,12,10">
+                        <ItemsControl x:Name="VisitsList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="16"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="12" Background="White"
+                                            BorderBrush="#DDE6E8" BorderThickness="1"
+                                            BoxShadow="0 2 8 0 #150D343A" Padding="5,10">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{Binding Heading}" Margin="13,4,13,6"
+                                                       Foreground="#193238" FontSize="16" FontWeight="SemiBold"/>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Classes="history-row" CornerRadius="7"
+                                                                Background="Transparent" Padding="7,2">
+                                                            <Grid ColumnDefinitions="Auto,78,Auto,*,Auto" ColumnSpacing="9"
+                                                                  MinHeight="48">
+                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                          Click="OnSelectionClicked" MinWidth="30"
+                                                                          VerticalAlignment="Center"
+                                                                          AutomationProperties.Name="Select visit"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Time}"
+                                                                           Foreground="#53686D" FontSize="12"
+                                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <Border Grid.Column="2" Width="26" Height="26" CornerRadius="7"
+                                                                        Background="#E2EFF0" VerticalAlignment="Center"
+                                                                        ToolTip.Tip="{Binding Domain}">
+                                                                    <TextBlock Text="{Binding SiteInitial}" Foreground="#25636C"
+                                                                               FontSize="12" FontWeight="SemiBold"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <Button Grid.Column="3" Classes="history-title"
+                                                                        Click="OnOpenClicked" ToolTip.Tip="{Binding Visit.Url}">
+                                                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Visit.Title}" Foreground="#193238"
+                                                                                   TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding Domain}" Foreground="#587075"
+                                                                                   TextTrimming="CharacterEllipsis" FontSize="12"/>
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Grid.Column="4" Content="⋯" Width="32" Height="32"
+                                                                        Background="Transparent" CornerRadius="8"
+                                                                        HorizontalContentAlignment="Center"
+                                                                        VerticalContentAlignment="Center"
+                                                                        Click="OnVisitMenuClicked" ToolTip.Tip="Visit actions"
+                                                                        AutomationProperties.Name="Visit actions"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button x:Name="LoadMoreButton" Content="Load more" IsVisible="False"
+                                HorizontalAlignment="Center" Click="OnLoadMoreClicked"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <TextBlock Grid.Row="2" x:Name="StatusText" Foreground="#53686D"
+                           TextWrapping="Wrap" IsVisible="False"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

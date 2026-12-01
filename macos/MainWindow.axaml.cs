@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GlassScreenMac.Services;
+using GlassScreenMac.Views;
 
 namespace GlassScreenMac;
 
@@ -18,7 +19,8 @@ public partial class MainWindow : Window
     {
         public required Border TabControl { get; init; }
         public required TextBlock TitleText { get; init; }
-        public required NativeWebView WebView { get; init; }
+        public NativeWebView? WebView { get; init; }
+        public BrowserHistoryRecorder? HistoryRecorder { get; init; }
 
         public string Title { get; set; } = "New Tab";
         public string? Address { get; set; }
@@ -34,6 +36,8 @@ public partial class MainWindow : Window
     private readonly List<BrowserTab> _tabs = new();
     private readonly HashSet<BrowserTab> _playerTabs = new();
 
+    private readonly BrowserHistoryStore _browserHistory = new();
+    private BrowserTab? _historyTab;
     private BrowserTab? _activeTab;
 
     private bool _playerExpanded;
@@ -48,6 +52,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        HistoryPage.Initialize(_browserHistory);
+        HistoryPage.OpenRequested += OpenHistoryVisit;
 
         _windowEffects = new WindowEffectsService(this);
         _fullScreenService = new GlassScreenFullScreenService(this);
@@ -63,6 +69,18 @@ public partial class MainWindow : Window
             _youTubeSearchService =
                 new YouTubeSearchService(youtubeApiKey);
         }
+
+        AddHandler(
+            InputElement.KeyDownEvent,
+            (_, e) =>
+            {
+                if (e.Key == Key.Y && e.KeyModifiers == KeyModifiers.Meta)
+                {
+                    e.Handled = true;
+                    OpenHistory();
+                }
+            },
+            RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
 
         Opened += (_, _) =>
         {
@@ -81,6 +99,12 @@ public partial class MainWindow : Window
         {
             _windowEffects.ToggleStateChanged -= OnWindowEffectTogglesChanged;
             _globalShortcuts.Dispose();
+            foreach (var tab in _tabs)
+                tab.HistoryRecorder?.Dispose();
+
+            HistoryPage.OpenRequested -= OpenHistoryVisit;
+            HistoryPage.Deactivate();
+            _browserHistory.Dispose();
             _youTubePlayerHost.Dispose();
         };
 
@@ -93,6 +117,7 @@ public partial class MainWindow : Window
         };
 
         NewTabButton.Click += (_, _) => CreateNewTab();
+        HistoryButton.Click += (_, _) => OpenHistory();
 
         GoButton.Click += (_, _) =>
             Navigate(AddressBar.Text);
@@ -166,17 +191,36 @@ public partial class MainWindow : Window
 
     private void CreateNewTab()
     {
-        var webView = new NativeWebView
-        {
-            IsVisible = false
-        };
-
+        var webView = new NativeWebView { IsVisible = false };
+        var recorder = new BrowserHistoryRecorder(webView, _browserHistory,
+            _youTubePlayerHost.BaseAddress, HistoryPage.VisitsChanged);
         BrowserContent.Children.Add(webView);
         MacWebViewService.EnableElementFullscreen(webView);
 
+        var tab = AddTab("New Tab", webView, recorder);
+        SelectTab(tab);
+        WelcomeSearchBar.Text = string.Empty;
+        WelcomeSearchBar.Focus();
+    }
+
+    private void OpenHistory()
+    {
+        _historyTab ??= AddTab("History");
+        SelectTab(_historyTab);
+    }
+
+    private void OpenHistoryVisit(string url)
+    {
+        CreateNewTab();
+        Navigate(url);
+    }
+
+    private BrowserTab AddTab(string title, NativeWebView? webView = null,
+        BrowserHistoryRecorder? recorder = null)
+    {
         var titleText = new TextBlock
         {
-            Text = "New Tab",
+            Text = title,
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = new SolidColorBrush(
@@ -245,7 +289,9 @@ public partial class MainWindow : Window
         {
             TabControl = tabBorder,
             TitleText = titleText,
-            WebView = webView
+            WebView = webView,
+            HistoryRecorder = recorder,
+            Title = title
         };
 
         tabBorder.PointerPressed += (_, _) =>
@@ -262,10 +308,7 @@ public partial class MainWindow : Window
         _tabs.Add(tab);
         TabPanel.Children.Add(tabBorder);
 
-        SelectTab(tab);
-
-        WelcomeSearchBar.Text = string.Empty;
-        WelcomeSearchBar.Focus();
+        return tab;
     }
 
     private void SelectTab(BrowserTab tab)
@@ -284,8 +327,8 @@ public partial class MainWindow : Window
         {
             bool active = current == tab;
 
-            current.WebView.IsVisible =
-                active && current.HasNavigated;
+            if (current.WebView is { } webView)
+                webView.IsVisible = active && current.HasNavigated;
 
             current.TabControl.Background =
                 new SolidColorBrush(
@@ -297,7 +340,19 @@ public partial class MainWindow : Window
                     Color.Parse("#D4D8DB"));
         }
 
-        if (tab.HasNavigated)
+        bool showingHistory = tab == _historyTab;
+        if (HistoryPage.IsVisible && !showingHistory)
+            HistoryPage.Deactivate();
+        HistoryPage.IsVisible = showingHistory;
+
+        if (showingHistory)
+        {
+            NewTabPage.IsVisible = false;
+            YouTubeResultsPanel.IsVisible = false;
+            AddressBar.Text = string.Empty;
+            HistoryPage.Activate();
+        }
+        else if (tab.HasNavigated)
         {
             NewTabPage.IsVisible = false;
             AddressBar.Text = tab.Address ?? string.Empty;
@@ -329,7 +384,11 @@ public partial class MainWindow : Window
         _playerTabs.Remove(tab);
 
         TabPanel.Children.Remove(tab.TabControl);
-        BrowserContent.Children.Remove(tab.WebView);
+        tab.HistoryRecorder?.Dispose();
+        if (tab.WebView is { } webView)
+            BrowserContent.Children.Remove(webView);
+        if (tab == _historyTab)
+            _historyTab = null;
         _tabs.RemoveAt(index);
 
         if (_tabs.Count == 0)
@@ -388,7 +447,11 @@ public partial class MainWindow : Window
                 $"https://www.google.com/search?q={search}");
         }
 
-        _playerTabs.Remove(_activeTab);
+        if (_activeTab == _historyTab)
+            CreateNewTab();
+
+        var activeTab = _activeTab!;
+        _playerTabs.Remove(activeTab);
         ExpandPlayerButton.IsEnabled = false;
 
         if (_playerExpanded)
@@ -396,20 +459,21 @@ public partial class MainWindow : Window
             SetPlayerExpanded(false);
         }
 
-        _activeTab.Address = uri.ToString();
-        _activeTab.HasNavigated = true;
-        _activeTab.Title = GetDisplayTitle(input, uri);
-        _activeTab.TitleText.Text = _activeTab.Title;
+        activeTab.Address = uri.ToString();
+        activeTab.HasNavigated = true;
+        activeTab.Title = GetDisplayTitle(input, uri);
+        activeTab.TitleText.Text = activeTab.Title;
 
         AddressBar.Text = uri.ToString();
         NewTabPage.IsVisible = false;
 
         foreach (var tab in _tabs)
         {
-            tab.WebView.IsVisible = tab == _activeTab;
+            if (tab.WebView is { } webView)
+                webView.IsVisible = tab == activeTab;
         }
 
-        _activeTab.WebView.Navigate(uri);
+        activeTab.WebView!.Navigate(uri);
     }
 
     private static string GetDisplayTitle(string input, Uri uri)
@@ -434,25 +498,25 @@ public partial class MainWindow : Window
     {
         if (_activeTab?.HasNavigated == true)
         {
-            _activeTab.WebView.Refresh();
+            _activeTab.WebView?.Refresh();
         }
     }
 
     private void GoBack()
     {
         if (_activeTab?.HasNavigated == true &&
-            _activeTab.WebView.CanGoBack)
+            _activeTab.WebView is { CanGoBack: true } webView)
         {
-            _activeTab.WebView.GoBack();
+            webView.GoBack();
         }
     }
 
     private void GoForward()
     {
         if (_activeTab?.HasNavigated == true &&
-            _activeTab.WebView.CanGoForward)
+            _activeTab.WebView is { CanGoForward: true } webView)
         {
-            _activeTab.WebView.GoForward();
+            webView.GoForward();
         }
     }
 
@@ -505,7 +569,7 @@ public partial class MainWindow : Window
     private async Task SearchYouTubeAsync()
     {
         var tab = _activeTab;
-        if (tab == null)
+        if (tab == null || tab == _historyTab)
             return;
 
         string? query = AddressBar.Text?.Trim();
@@ -536,7 +600,8 @@ public partial class MainWindow : Window
             var videos =
                 await _youTubeSearchService.SearchAsync(query);
 
-            DisplayYouTubeResults(videos);
+            if (_activeTab != _historyTab)
+                DisplayYouTubeResults(videos);
 
             Console.WriteLine($"Found {videos.Count} videos.");
         }
