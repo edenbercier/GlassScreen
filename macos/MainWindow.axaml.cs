@@ -42,6 +42,8 @@ public partial class MainWindow : Window
     private double _previousWidth;
     private double _previousHeight;
 
+    internal WindowEffectsService WindowEffects => _windowEffects;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -61,96 +63,22 @@ public partial class MainWindow : Window
                 new YouTubeSearchService(youtubeApiKey);
         }
 
-        Opened += async (_, _) =>
+        Opened += (_, _) =>
         {
-            _windowEffects.Initialize();
+            _windowEffects.Reapply();
 
             _globalShortcuts.ClickThroughPressed += ToggleClickThrough;
             _globalShortcuts.AlwaysOnTopPressed += ToggleAlwaysOnTop;
             _globalShortcuts.FullScreenPressed += ToggleFullScreen;
 
-            if (_globalShortcuts.HasInputMonitoringPermission())
-            {
-                _globalShortcuts.Start();
-            }
-            else
-            {
-                _globalShortcuts.RequestInputMonitoringPermission();
-
-                var permissionDialog = new Window
-                {
-                    Title = "GlassScreen Permission",
-                    Width = 440,
-                    Height = 230,
-                    CanResize = false,
-                    WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
-                };
-
-                var message = new TextBlock
-                {
-                    Text =
-                        "Global Shortcuts Need Permission\n\n" +
-                        "GlassScreen needs Input Monitoring so its keyboard " +
-                        "shortcuts work while you're using other apps.\n\n" +
-                        "Enable GlassScreen in Input Monitoring, then reopen GlassScreen.",
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(24)
-                };
-
-                var openSettingsButton = new Button
-                {
-                    Content = "Open System Settings",
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(8)
-                };
-
-                var notNowButton = new Button
-                {
-                    Content = "Not Now",
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(8)
-                };
-
-                openSettingsButton.Click += (_, _) =>
-                {
-                    MacPermissionService.OpenInputMonitoringSettings();
-                    permissionDialog.Close();
-                };
-
-                notNowButton.Click += (_, _) =>
-                {
-                    permissionDialog.Close();
-                };
-
-                var buttons = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Children =
-                    {
-                        openSettingsButton,
-                        notNowButton
-                    }
-                };
-
-                permissionDialog.Content = new StackPanel
-                {
-                    Children =
-                    {
-                        message,
-                        buttons
-                    }
-                };
-
-                await permissionDialog.ShowDialog(this);
-            }
+            _globalShortcuts.Start();
 
             CreateNewTab();
         };
 
         Closed += (_, _) =>
         {
+            _windowEffects.ToggleStateChanged -= OnWindowEffectTogglesChanged;
             _globalShortcuts.Dispose();
             _youTubePlayerHost.Dispose();
         };
@@ -227,6 +155,9 @@ public partial class MainWindow : Window
         };
 
         RestoreButton.Click += (_, _) => RestoreWindow();
+
+        _windowEffects.ToggleStateChanged += OnWindowEffectTogglesChanged;
+        SyncWindowEffectCheckboxes();
     }
 
     private void CreateNewTab()
@@ -521,24 +452,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnWindowEffectTogglesChanged(object? sender, EventArgs e)
+    {
+        SyncWindowEffectCheckboxes();
+    }
+
+    private void SyncWindowEffectCheckboxes()
+    {
+        ClickThroughCheckBox.IsChecked = _windowEffects.ClickThrough;
+        AlwaysOnTopCheckBox.IsChecked = _windowEffects.AlwaysOnTop;
+    }
+
     private void ToggleClickThrough()
     {
-        bool enabled =
-            ClickThroughCheckBox.IsChecked != true;
-
-        ClickThroughCheckBox.IsChecked = enabled;
-
-        _windowEffects.SetClickThrough(enabled);
-        _windowEffects.Reapply();
+        _windowEffects.SetClickThrough(!_windowEffects.ClickThrough);
     }
 
     private void ToggleAlwaysOnTop()
     {
-        bool enabled =
-            AlwaysOnTopCheckBox.IsChecked != true;
-
-        AlwaysOnTopCheckBox.IsChecked = enabled;
-        _windowEffects.SetAlwaysOnTop(enabled);
+        _windowEffects.SetAlwaysOnTop(!_windowEffects.AlwaysOnTop);
     }
 
     private void ToggleFullScreen()

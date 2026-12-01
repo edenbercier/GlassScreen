@@ -59,36 +59,17 @@ public sealed class MacGlobalShortcutService : IDisposable
         _callback = HandleEvent;
     }
 
-    public bool HasInputMonitoringPermission()
-    {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return false;
-        }
-
-        return CGPreflightListenEventAccess();
-    }
-
-    public bool RequestInputMonitoringPermission()
-    {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return false;
-        }
-
-        return CGRequestListenEventAccess();
-    }
-
     public bool Start()
     {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return false;
-        }
-
         if (IsRunning)
         {
             return true;
+        }
+
+        // Start only when macOS has already granted Input Monitoring.
+        if (!OperatingSystem.IsMacOS() || !CGPreflightListenEventAccess())
+        {
+            return false;
         }
 
         ulong eventMask =
@@ -269,10 +250,6 @@ public sealed class MacGlobalShortcutService : IDisposable
     [DllImport(CoreGraphicsFramework)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool CGPreflightListenEventAccess();
-
-    [DllImport(CoreGraphicsFramework)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool CGRequestListenEventAccess();
 
     [DllImport(CoreGraphicsFramework)]
     private static extern IntPtr CGEventTapCreate(
