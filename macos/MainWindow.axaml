@@ -16,49 +16,131 @@
         <SolidColorBrush x:Key="ChromeBrush">#F1F3F4</SolidColorBrush>
         <SolidColorBrush x:Key="ToolbarBrush">#FFFFFF</SolidColorBrush>
         <SolidColorBrush x:Key="BorderBrush">#D4D8DB</SolidColorBrush>
-        <SolidColorBrush x:Key="AccentBrush">#2F8FA3</SolidColorBrush>
         <SolidColorBrush x:Key="PrimaryTextBrush">#202124</SolidColorBrush>
         <SolidColorBrush x:Key="SecondaryTextBrush">#66757A</SolidColorBrush>
     </Window.Resources>
 
     <Window.Styles>
-        <Style Selector="TextBox#AddressBar">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#202124"/>
+        <Style Selector="Button.navigation-button">
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="19"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="TextBox#AddressBar:pointerover">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#202124"/>
+        <Style Selector="Button.navigation-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#EEF0F2"/>
         </Style>
-        <Style Selector="TextBox#AddressBar:focus">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#202124"/>
+        <Style Selector="Button.navigation-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DFE3E7"/>
         </Style>
-        <Style Selector="TextBox#WelcomeSearchBar">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#193238"/>
+        <Style Selector="Button.navigation-button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#719AC5"/>
+            <Setter Property="BorderThickness" Value="1"/>
         </Style>
-        <Style Selector="TextBox#WelcomeSearchBar:pointerover">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#193238"/>
+        <Style Selector="Button.navigation-button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Opacity" Value="0.42"/>
         </Style>
-        <Style Selector="TextBox#WelcomeSearchBar:focus">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#193238"/>
+        <Style Selector="Path.navigation-icon">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Stroke" Value="#454B4E"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+        </Style>
+        <Style Selector="Button#GoButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DDE2E6"/>
+        </Style>
+        <Style Selector="Button#GoButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#D1D8DE"/>
+        </Style>
+        <Style Selector="Button#YouTubeButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DB0000"/>
+        </Style>
+        <Style Selector="Button#YouTubeButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#BC0000"/>
+        </Style>
+        <Style Selector="Button#GoButton:focus-visible /template/ ContentPresenter#PART_ContentPresenter, Button#YouTubeButton:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#527EAC"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Button.player-control">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Background" Value="#075561"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.player-control:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#064650"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.player-control:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#04343D"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.player-control:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#A8DDF2"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Button.player-control:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#567478"/>
+            <Setter Property="Foreground" Value="#F5FAFA"/>
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <!-- PERMANENT DRAG HEADER -->
+        <Grid Grid.Row="0"
+              Height="34"
+              Background="{StaticResource ChromeBrush}"
+              ColumnDefinitions="78,*">
+
+            <Border x:Name="WindowDragHandle"
+                    Grid.Column="1"
+                    Background="Transparent"
+                    Cursor="Hand">
+
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            Margin="8,0">
+
+                    <TextBlock Text="⠿"
+                               FontSize="16"
+                               Foreground="#66757A"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"/>
+
+                    <TextBlock Text="GlassScreen"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="#52636A"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"/>
+                </StackPanel>
+            </Border>
+        </Grid>
 
         <!-- TAB STRIP -->
         <Border x:Name="TabStripBorder"
-                Grid.Row="0"
+                Grid.Row="1"
                 Background="{StaticResource ChromeBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="78,4,8,4">
+                Padding="8,4">
 
-            <StackPanel Orientation="Horizontal" Spacing="5">
+            <StackPanel Orientation="Horizontal"
+                        Spacing="5">
+
                 <StackPanel x:Name="TabPanel"
                             Orientation="Horizontal"
                             Spacing="5"/>
@@ -73,16 +155,14 @@
                         VerticalContentAlignment="Center">
                     <TextBlock Text="+"
                                FontSize="18"
-                               Foreground="#444B4E"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
+                               Foreground="#444B4E"/>
                 </Button>
             </StackPanel>
         </Border>
 
         <!-- NAVIGATION TOOLBAR -->
         <Border x:Name="NavigationToolbarBorder"
-                Grid.Row="1"
+                Grid.Row="2"
                 Background="{StaticResource ToolbarBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,0,0,1"
@@ -91,40 +171,23 @@
             <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
                   ColumnSpacing="5">
 
-                <Button x:Name="BackButton"
-                        Grid.Column="0"
-                        Width="32"
-                        Height="30"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0">
-                    <TextBlock Text="←"
-                               FontSize="17"
-                               Foreground="#454B4E"/>
+                <Button x:Name="BackButton" Grid.Column="0"
+                        Classes="navigation-button"
+                        ToolTip.Tip="Back" AutomationProperties.Name="Back">
+                    <Path Classes="navigation-icon" Data="M 18,11 L 4,11 M 11,4 L 4,11 11,18"/>
                 </Button>
 
-                <Button x:Name="ForwardButton"
-                        Grid.Column="1"
-                        Width="32"
-                        Height="30"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0">
-                    <TextBlock Text="→"
-                               FontSize="17"
-                               Foreground="#454B4E"/>
+                <Button x:Name="ForwardButton" Grid.Column="1"
+                        Classes="navigation-button"
+                        ToolTip.Tip="Forward" AutomationProperties.Name="Forward">
+                    <Path Classes="navigation-icon" Data="M 4,11 L 18,11 M 11,4 L 18,11 11,18"/>
                 </Button>
 
-                <Button x:Name="ReloadButton"
-                        Grid.Column="2"
-                        Width="32"
-                        Height="30"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0">
-                    <TextBlock Text="↻"
-                               FontSize="17"
-                               Foreground="#454B4E"/>
+                <Button x:Name="ReloadButton" Grid.Column="2"
+                        Classes="navigation-button"
+                        IsEnabled="False"
+                        ToolTip.Tip="Refresh" AutomationProperties.Name="Refresh">
+                    <Path Classes="navigation-icon" Data="M 18,5 L 18,10 13,10 M 18,10 A 7,7 0 1 0 17,15"/>
                 </Button>
 
                 <Border Grid.Column="3"
@@ -135,11 +198,7 @@
                         BorderBrush="#C9CED1"
                         BorderThickness="1">
 
-                    <TextBox x:Name="AddressBar"
-                             Background="White"
-                             Foreground="#202124"
-                             CaretBrush="#202124"
-                             SelectionBrush="#B8DDE5"
+                    <TextBox x:Name="AddressBar" Classes="light-search-input"
                              BorderThickness="0"
                              CornerRadius="7"
                              Padding="10,2"
@@ -154,8 +213,11 @@
                         Padding="10,0"
                         Background="#E7EAEC"
                         BorderBrush="#D0D5D8"
-                        BorderThickness="1">
-                    <TextBlock Text="Go" Foreground="#303638"/>
+                        BorderThickness="1"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center">
+                    <TextBlock Text="Go"
+                               Foreground="#303638"/>
                 </Button>
 
                 <Button x:Name="YouTubeButton"
@@ -165,26 +227,42 @@
                         Padding="8,0"
                         Background="#FF0000"
                         BorderThickness="0"
-                        CornerRadius="6">
+                        CornerRadius="6"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center">
                     <TextBlock Text="▶ YouTube"
                                Foreground="White"
                                FontSize="13"
                                FontWeight="SemiBold"/>
                 </Button>
-                <Button x:Name="HistoryButton" Grid.Column="6" Height="30"
-                        Content="History" ToolTip.Tip="History (⌘Y)"/>
+                <Button x:Name="BrowserMenuButton" Grid.Column="6"
+                        Classes="navigation-button"
+                        ToolTip.Tip="Browser menu" AutomationProperties.Name="Browser menu">
+                    <Path Classes="navigation-icon" Data="M 11,5 L 11,5.1 M 11,11 L 11,11.1 M 11,17 L 11,17.1"/>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="History" InputGesture="Meta+Y" Click="OnHistoryMenuItemClick">
+                                <MenuItem.Icon>
+                                    <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.7"
+                                          Stroke="{Binding $parent[MenuItem].Foreground}" StrokeLineCap="Round"
+                                          StrokeJoin="Round" Data="M 2,8 A 7,7 0 1 1 4,14 M 2,4 L 2,8 6,8 M 9,5 L 9,9 12,11"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
             </Grid>
         </Border>
 
         <!-- BROWSER CONTENT -->
-        <Grid Grid.Row="2"
+        <Grid Grid.Row="3"
               x:Name="BrowserHost"
               ClipToBounds="True">
 
             <Grid x:Name="BrowserContent"/>
             <views:BrowserHistoryView x:Name="HistoryPage" IsVisible="False"/>
 
-            <!-- NEW TAB PAGE -->
+            <!-- WELCOME PAGE -->
             <Grid x:Name="NewTabPage">
                 <Border>
                     <Border.Background>
@@ -229,8 +307,7 @@
                         BorderThickness="1"
                         BoxShadow="0 10 30 0 #45000000">
 
-                    <StackPanel x:Name="BrowserPlaceholder"
-                                HorizontalAlignment="Center"
+                    <StackPanel HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 Spacing="14">
 
@@ -259,11 +336,7 @@
                                 BorderBrush="#C0CED1"
                                 BorderThickness="1">
 
-                            <TextBox x:Name="WelcomeSearchBar"
-                                     Background="White"
-                                     Foreground="#193238"
-                                     CaretBrush="#193238"
-                                     SelectionBrush="#B8DDE5"
+                            <TextBox x:Name="WelcomeSearchBar" Classes="light-search-input"
                                      BorderThickness="0"
                                      CornerRadius="10"
                                      Padding="14,0"
@@ -275,7 +348,7 @@
                 </Border>
             </Grid>
 
-            <!-- YOUTUBE SEARCH RESULTS -->
+            <!-- YOUTUBE RESULTS -->
             <Border x:Name="YouTubeResultsPanel"
                     IsVisible="False"
                     Background="White"
@@ -287,6 +360,7 @@
                                 Orientation="Horizontal"
                                 Spacing="16"
                                 Margin="0,0,0,15">
+
                         <TextBlock x:Name="YouTubeResultsTitle"
                                    Text="YouTube Search Results"
                                    FontSize="22"
@@ -296,7 +370,9 @@
 
                         <Button x:Name="CloseYouTubeResultsButton"
                                 Content="Close Results"
-                                Padding="12,6"/>
+                                Padding="12,6"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"/>
                     </StackPanel>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -307,14 +383,15 @@
             </Border>
         </Grid>
 
-        <!-- GLASSSCREEN CONTROLS -->
-        <Border Grid.Row="3"
+        <!-- BOTTOM CONTROLS -->
+        <Border x:Name="BottomControlsBar"
+                Grid.Row="4"
                 Background="#F4F6F7"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="10,6">
 
-            <Grid ColumnDefinitions="Auto,180,Auto,Auto,Auto,*,Auto"
+            <Grid ColumnDefinitions="Auto,180,Auto,Auto,Auto,*"
                   ColumnSpacing="10">
 
                 <TextBlock Grid.Column="0"
@@ -352,26 +429,18 @@
                             Orientation="Horizontal"
                             Spacing="6"
                             HorizontalAlignment="Right">
+
                     <Button x:Name="ExpandPlayerButton"
                             Content="Expand Player"
                             IsEnabled="False"
-                            Padding="10,4"/>
+                            Classes="player-control"
+                            MinWidth="110"/>
 
                     <Button x:Name="FillScreenButton"
                             Content="Fill Screen"
-                            Padding="10,4"/>
+                            Classes="player-control"
+                            MinWidth="105"/>
                 </StackPanel>
-
-                <Button x:Name="RestoreButton"
-                        Grid.Column="6"
-                        Height="30"
-                        Padding="12,0"
-                        Background="#E1E5E7"
-                        BorderBrush="#CDD2D5"
-                        BorderThickness="1">
-                    <TextBlock Text="Restore"
-                               Foreground="#303638"/>
-                </Button>
             </Grid>
         </Border>
     </Grid>

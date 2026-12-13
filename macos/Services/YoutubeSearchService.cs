@@ -18,30 +18,76 @@ public sealed class YouTubeSearchService
     public YouTubeSearchService(string apiKey)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
+        {
             throw new ArgumentException(
-                "YouTube API key is required.", nameof(apiKey));
+                "YouTube API key is required.",
+                nameof(apiKey));
+        }
 
         _apiKey = apiKey;
     }
 
-    public async Task<IReadOnlyList<YouTubeVideo>> SearchAsync(
+    // Existing video search, now with better thumbnails.
+    public Task<IReadOnlyList<YouTubeVideo>> SearchAsync(
         string query,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(query))
-            return Array.Empty<YouTubeVideo>();
+        return SearchVideosAsync(
+            query,
+            channelId: null,
+            cancellationToken);
+    }
 
-        var url =
+    // Find videos belonging to a specific channel.
+    public Task<IReadOnlyList<YouTubeVideo>> SearchChannelVideosAsync(
+        string channelId,
+        CancellationToken cancellationToken = default)
+    {
+        return SearchVideosAsync(
+            query: null,
+            channelId: channelId,
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<YouTubeVideo>> SearchVideosAsync(
+        string? query,
+        string? channelId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(query) &&
+            string.IsNullOrWhiteSpace(channelId))
+        {
+            return Array.Empty<YouTubeVideo>();
+        }
+
+        string url =
             "https://www.googleapis.com/youtube/v3/search" +
             "?part=snippet" +
             "&type=video" +
             "&videoEmbeddable=true" +
-            "&maxResults=20" +
-            "&q=" + Uri.EscapeDataString(query) +
-            "&key=" + Uri.EscapeDataString(_apiKey);
+            "&videoSyndicated=true" +
+            "&maxResults=20";
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            url += "&q=" +
+                Uri.EscapeDataString(query);
+        }
+
+        if (!string.IsNullOrWhiteSpace(channelId))
+        {
+            url += "&channelId=" +
+                Uri.EscapeDataString(channelId);
+
+            url += "&order=date";
+        }
+
+        url += "&key=" +
+            Uri.EscapeDataString(_apiKey);
 
         using var response = await HttpClient.GetAsync(
-            url, cancellationToken);
+            url,
+            cancellationToken);
 
         response.EnsureSuccessStatusCode();
 
@@ -56,17 +102,77 @@ public sealed class YouTubeSearchService
 
         foreach (var item in result.Items)
         {
-            if (string.IsNullOrWhiteSpace(item.Id?.VideoId))
+            if (string.IsNullOrWhiteSpace(
+                    item.Id?.VideoId))
+            {
                 continue;
+            }
 
             videos.Add(new YouTubeVideo(
                 item.Id.VideoId,
                 item.Snippet?.Title ?? "Untitled",
                 item.Snippet?.ChannelTitle ?? "",
-                item.Snippet?.Thumbnails?.Medium?.Url ?? ""));
+                GetThumbnail(item.Snippet)));
         }
 
         return videos;
+    }
+
+    // Find YouTube creators and channels.
+    public async Task<IReadOnlyList<YouTubeChannel>> SearchChannelsAsync(
+        string query,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return Array.Empty<YouTubeChannel>();
+
+        string url =
+            "https://www.googleapis.com/youtube/v3/search" +
+            "?part=snippet" +
+            "&type=channel" +
+            "&maxResults=20" +
+            "&q=" + Uri.EscapeDataString(query) +
+            "&key=" + Uri.EscapeDataString(_apiKey);
+
+        using var response = await HttpClient.GetAsync(
+            url,
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        var result = await response.Content
+            .ReadFromJsonAsync<YouTubeSearchResponse>(
+                cancellationToken: cancellationToken);
+
+        var channels = new List<YouTubeChannel>();
+
+        if (result?.Items == null)
+            return channels;
+
+        foreach (var item in result.Items)
+        {
+            if (string.IsNullOrWhiteSpace(
+                    item.Id?.ChannelId))
+            {
+                continue;
+            }
+
+            channels.Add(new YouTubeChannel(
+                item.Id.ChannelId,
+                item.Snippet?.Title ?? "Untitled channel",
+                item.Snippet?.Description ?? "",
+                GetThumbnail(item.Snippet)));
+        }
+
+        return channels;
+    }
+
+    private static string GetThumbnail(YouTubeSnippet? snippet)
+    {
+        return snippet?.Thumbnails?.High?.Url
+            ?? snippet?.Thumbnails?.Medium?.Url
+            ?? snippet?.Thumbnails?.Default?.Url
+            ?? "";
     }
 
     private sealed class YouTubeSearchResponse
@@ -78,22 +184,28 @@ public sealed class YouTubeSearchService
     private sealed class YouTubeSearchItem
     {
         [JsonPropertyName("id")]
-        public YouTubeVideoId? Id { get; set; }
+        public YouTubeSearchId? Id { get; set; }
 
         [JsonPropertyName("snippet")]
         public YouTubeSnippet? Snippet { get; set; }
     }
 
-    private sealed class YouTubeVideoId
+    private sealed class YouTubeSearchId
     {
         [JsonPropertyName("videoId")]
         public string? VideoId { get; set; }
+
+        [JsonPropertyName("channelId")]
+        public string? ChannelId { get; set; }
     }
 
     private sealed class YouTubeSnippet
     {
         [JsonPropertyName("title")]
         public string? Title { get; set; }
+
+        [JsonPropertyName("description")]
+        public string? Description { get; set; }
 
         [JsonPropertyName("channelTitle")]
         public string? ChannelTitle { get; set; }
@@ -104,8 +216,14 @@ public sealed class YouTubeSearchService
 
     private sealed class YouTubeThumbnails
     {
+        [JsonPropertyName("default")]
+        public YouTubeThumbnail? Default { get; set; }
+
         [JsonPropertyName("medium")]
         public YouTubeThumbnail? Medium { get; set; }
+
+        [JsonPropertyName("high")]
+        public YouTubeThumbnail? High { get; set; }
     }
 
     private sealed class YouTubeThumbnail
@@ -119,4 +237,10 @@ public sealed record YouTubeVideo(
     string VideoId,
     string Title,
     string ChannelTitle,
+    string ThumbnailUrl);
+
+public sealed record YouTubeChannel(
+    string ChannelId,
+    string Title,
+    string Description,
     string ThumbnailUrl);

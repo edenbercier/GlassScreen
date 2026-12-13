@@ -1,10 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+
+        <!-- Intel macOS deployment -->
+        <RuntimeIdentifier>osx-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
     </PropertyGroup>
 
     <ItemGroup>
@@ -28,6 +33,13 @@
     <ItemGroup>
         <Folder Include="Browser\" />
         <Folder Include="Picker\" />
+    </ItemGroup>
+
+
+    <ItemGroup>
+        <Content Include="Config/youtube-key.txt"
+                 CopyToOutputDirectory="PreserveNewest"
+                 CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

@@ -55,7 +55,7 @@
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
                 <TextBlock Text="History" Foreground="#193238" FontSize="27"
                            FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBox x:Name="SearchBox" Grid.Column="1" MaxWidth="430"
+                <TextBox x:Name="SearchBox" Classes="light-search-input" Grid.Column="1" MaxWidth="430"
                          MinHeight="38" Padding="16,7" CornerRadius="19"
                          Background="#FFFFFF" BorderBrush="#DCE6E8"
                          PlaceholderText="Search history by title or URL"

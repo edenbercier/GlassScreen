@@ -24,7 +24,7 @@ public partial class App : Application
 
             if (OperatingSystem.IsMacOS())
             {
-                InitializeMacMenus(desktop, mainWindow.WindowEffects);
+                InitializeMacMenus(desktop, mainWindow);
             }
         }
 
@@ -33,13 +33,13 @@ public partial class App : Application
 
     private void InitializeMacMenus(
         IClassicDesktopStyleApplicationLifetime desktop,
-        WindowEffectsService windowEffects)
+        MainWindow mainWindow)
     {
         using var iconStream = AssetLoader.Open(
             new Uri("avares://GlassScreenMac/Assets/glassscreen-logo.png"));
         var icon = new WindowIcon(iconStream);
 
-        var menuBar = new MacWindowEffectsMenu(windowEffects);
+        var menuBar = new MacWindowEffectsMenu(mainWindow.WindowEffects);
         var trayIcon = new TrayIcon
         {
             Icon = icon,
@@ -48,7 +48,7 @@ public partial class App : Application
             IsVisible = true
         };
 
-        var dockMenu = new MacWindowEffectsMenu(windowEffects);
+        var dockMenu = new MacWindowEffectsMenu(mainWindow.WindowEffects, mainWindow);
         NativeDock.SetMenu(this, dockMenu.Menu);
 
         desktop.Exit += DisposeMacMenus;

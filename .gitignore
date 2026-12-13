@@ -10,3 +10,4 @@ macos/dist/
 macos/publish/
 macos/.DS_Store
 macos/*.DotSettings.user
+/macos/Config/youtube-key.txt
