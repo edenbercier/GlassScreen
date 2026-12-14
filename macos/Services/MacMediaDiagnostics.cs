@@ -10,16 +10,9 @@ namespace GlassScreenMac.Services;
 
 internal sealed class MacMediaDiagnostics : IDisposable
 {
-    private static readonly string[] PrimeDomains =
-    [
-        "primevideo.com", "amazon.com", "amazon.co.uk", "amazon.de", "amazon.co.jp",
-        "amazon.ca", "amazon.fr", "amazon.it", "amazon.es", "amazon.com.au",
-        "amazon.in", "amazon.com.br", "amazon.com.mx"
-    ];
-
     // Only fixed categories and bounded numeric values may enter the output.
     private static readonly Regex AllowedReport = new(
-        @"\A(?:page secure=[01] cookies=[01] eme=[01] mse=[01] safariToken=[01] webkitToken=[01] frames=[01]|codec (?:h264|hevc|vp9|av1|aac|hls) element=[012] mse=[01]|fairplay (?:skd|sinf) (?:available|unavailable|unsupported|denied|other)|video id=(?:[1-9]|1[0-6]) (?:initial|sample|loadstart|loadedmetadata|play|playing|waiting|stalled|encrypted|waitingforkey|abort|error) ready=[0-4] network=[0-3] error=[0-4] keys=[01] paused=[01] muted=[01] visible=[01] source=(?:none|blob|url|object) duration=(?:unknown|short|medium|long|live)|interaction click|page rejection=(?:NotAllowedError|NotSupportedError|AbortError|SecurityError|InvalidStateError|OperationError|NetworkError|QuotaExceededError))\z",
+        @"\A(?:page secure=[01] cookies=[01] eme=[01] mse=[01] safariToken=[01] webkitToken=[01] frames=[01]|codec (?:h264|hevc|vp9|av1|aac|hls) element=[012] mse=[01]|fairplay (?:skd|sinf) (?:available|unavailable|unsupported|denied|other|createMediaKeys=(?:success|unsupported|denied|other))|video id=(?:[1-9]|1[0-6]) (?:initial|sample|loadstart|loadedmetadata|play|playing|waiting|stalled|encrypted|waitingforkey|abort|error) ready=[0-4] network=[0-3] error=[0-4] keys=[01] paused=[01] muted=[01] visible=[01] source=(?:none|blob|url|object) duration=(?:unknown|short|medium|long|live)|interaction click|page rejection=(?:NotAllowedError|NotSupportedError|AbortError|SecurityError|InvalidStateError|OperationError|NetworkError|QuotaExceededError))\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     private readonly NativeWebView _view;
@@ -85,9 +78,7 @@ internal sealed class MacMediaDiagnostics : IDisposable
             return;
 
         string host = request.IdnHost;
-        string? provider = IsDomain(host, "netflix.com") ? "Netflix"
-            : Array.Exists(PrimeDomains, domain => IsDomain(host, domain)) ? "Prime Video"
-            : null;
+        string? provider = StreamingSites.Provider(host);
         if (provider == null)
             return;
 
@@ -139,10 +130,6 @@ internal sealed class MacMediaDiagnostics : IDisposable
     // Keep identity diagnostics single-line and bounded.
     private static string FormatUserAgent(string value) =>
         value.Length <= 512 ? JsonSerializer.Serialize(value) : "<oversized>";
-
-    private static bool IsDomain(string host, string domain) =>
-        host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
-        host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
 
     private static void Log(string message) => Console.WriteLine($"[Media diagnostics] {message}");
 
@@ -222,22 +209,25 @@ internal sealed class MacMediaDiagnostics : IDisposable
         });
 
         const probeFairPlay = async (initDataType) => {
-            let result = 'unavailable';
-            if (eme) {
-                try {
-                    await navigator.requestMediaKeySystemAccess('com.apple.fps', [{
-                        initDataTypes: [initDataType],
-                        sessionTypes: ['temporary'],
-                        videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }]
-                    }]);
-                    result = 'available';
-                } catch (error) {
-                    result = error.name === 'NotSupportedError' ? 'unsupported'
-                        : ['NotAllowedError', 'SecurityError'].includes(error.name) ? 'denied'
-                        : 'other';
-                }
+            const report = result => send(`fairplay ${initDataType} ${result}`);
+            if (!eme) return report('unavailable');
+            let stage = '';
+            try {
+                const access = await navigator.requestMediaKeySystemAccess('com.apple.fps', [{
+                    initDataTypes: [initDataType],
+                    sessionTypes: ['temporary'],
+                    videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }]
+                }]);
+                report('available');
+                stage = 'createMediaKeys=';
+                // No session, certificate, license request or attachment to a player.
+                const keys = await access.createMediaKeys();
+                report(stage + (keys ? 'success' : 'other'));
+            } catch (error) {
+                report(stage + (error?.name === 'NotSupportedError' ? 'unsupported'
+                    : ['NotAllowedError', 'SecurityError'].includes(error?.name) ? 'denied'
+                    : 'other'));
             }
-            send(`fairplay ${initDataType} ${result}`);
         };
         void probeFairPlay('skd');
         void probeFairPlay('sinf');

@@ -208,6 +208,15 @@ public partial class MainWindow : Window
             _globalShortcuts.Start();
 
             CreateNewTab();
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("GLASS_SCREEN_MEDIA_DIAGNOSTICS") == "1" &&
+                Environment.GetEnvironmentVariable("GLASS_SCREEN_MEDIA_TEST") == "1")
+            {
+                Navigate("https://www.netflix.com/");
+                OpenHistoryVisit("https://www.primevideo.com/");
+                OpenHistoryVisit("https://www.disneyplus.com/");
+            }
+#endif
         };
 
         Closed += (_, _) =>
@@ -667,7 +676,8 @@ public partial class MainWindow : Window
                     UriKind.Absolute,
                     out var uri))
             {
-                tab.WebView?.Navigate(uri);
+                if (tab.WebView is { } view)
+                    StreamingSites.Navigate(view, uri);
             }
         }
 
@@ -970,7 +980,7 @@ public partial class MainWindow : Window
 
         RefreshContentVisibility(discardAddressEdit: true);
 
-        tab.WebView!.Navigate(uri);
+        StreamingSites.Navigate(tab.WebView!, uri);
     }
 
     private static string GetDisplayTitle(
